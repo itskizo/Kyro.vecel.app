@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>KyroBot Studio</title>
+  <meta name="theme-color" content="#05060a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M10 8v16M10 16l10-8M10 16l10 8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07090f;
+      background-image:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(99, 102, 241, 0.18), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 90% 10%, rgba(6, 182, 212, 0.10), transparent 70%);
+      background-attachment: fixed;
+      color: #eef2f6;
+      letter-spacing: -0.01em;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.025em;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .glass {
+      background: linear-gradient(180deg, rgba(19, 25, 39, 0.86) 0%, rgba(12, 16, 26, 0.88) 100%);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -18px rgba(0, 0, 0, 0.7);
+    }
+    .btn-glow {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #0ea5e9 100%);
+      box-shadow: 0 8px 24px -8px rgba(99, 102, 241, 0.65);
+    }
+    .btn-glow:hover {
+      filter: brightness(1.08);
+    }
+    .code-editor {
+      tab-size: 2;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    .toast-enter { animation: slideUp 0.22s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 glass border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <i data-lucide="git-branch" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-none">KyroBot Studio</h1>
+          <p class="text-[11px] text-slate-400 truncate mt-0.5" id="headerSubtitle">GitHub Studio</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="userChip" class="hidden items-center gap-2 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/70">
+          <img id="userAvatar" src="" alt="Avatar" class="w-5 h-5 rounded-full object-cover hidden" />
+          <span id="userLogin" class="text-xs font-medium text-slate-200 max-w-[100px] truncate"></span>
+          <span id="rateBadge" class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono"></span>
+        </div>
+        <button id="btnOpenConnect" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-semibold btn-glow text-white transition flex items-center gap-1.5">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span id="btnConnectLabel">Connect</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
+    <!-- Auth / Welcome Banner (shown when disconnected) -->
+    <section id="connectCard" class="max-w-md mx-auto mt-4 sm:mt-10 glass rounded-3xl p-6 sm:p-7">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center mx-auto mb-3.5 shadow-lg shadow-indigo-500/10">
+          <i data-lucide="github" class="w-6 h-6 text-indigo-300"></i>
+        </div>
+        <h2 class="text-xl font-bold text-white">Connect GitHub</h2>
+        <p class="text-xs text-slate-400 mt-1">Repos · Editor · 1-Click ZIP Deploy</p>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label for="tokenInput" class="block text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-1.5">Access Token</label>
+          <div class="relative">
+            <input id="tokenInput" type="password" autocomplete="off" placeholder="ghp_... or github_pat_..." class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 focus:outline-none text-sm font-mono text-white placeholder-slate-600 transition" />
+            <button id="btnToggleTokenVis" type="button" title="Show/Hide Token" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white p-1 transition">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+          <input id="chkRememberToken" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-indigo-500 focus:ring-indigo-500" />
+          <span>Remember locally</span>
+        </label>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="btnDoConnect" type="button" class="flex-1 py-2.5 px-4 rounded-xl btn-glow text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+            <span>Connect</span>
+          </button>
+          <button id="btnDemoMode" type="button" class="py-2.5 px-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 text-sm font-medium transition flex items-center justify-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+            <span>Demo</span>
+          </button>
+        </div>
+
+        <details class="rounded-xl bg-slate-950/60 border border-slate-800/80 px-3.5 py-2.5 text-xs text-slate-400">
+          <summary class="cursor-pointer font-medium text-slate-300 select-none">Need a token?</summary>
+          <p class="mt-2 leading-relaxed">GitHub → <span class="text-slate-200">Settings → Developer settings → Tokens (classic)</span> → tick <code class="text-emerald-300 font-mono">repo</code> → Generate.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Workspace Shell (shown when connected or in demo mode) -->
+    <section id="workspace" class="hidden space-y-4">
+      <!-- Top Repo Bar & Action Tabs -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2 min-w-[200px] flex-1 sm:flex-none">
+            <i data-lucide="folder-git-2" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <select id="repoSelect" class="w-full sm:w-56 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm font-medium text-white focus:border-indigo-500 focus:outline-none"></select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+            <select id="branchSelect" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-200 focus:border-indigo-500 focus:outline-none"></select>
+          </div>
+          <span id="repoVisBadge" class="text-[11px] px-2 py-0.5 rounded-full font-medium bg-slate-800 text-slate-300 border border-slate-700"></span>
+          <button id="btnRefreshRepo" type="button" title="Refresh" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btnDownloadRepoZip" type="button" title="Download Branch ZIP" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+          <button data-tab="files" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white">
+            <i data-lucide="files" class="w-3.5 h-3.5"></i> Files
+          </button>
+          <button data-tab="zip" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="file-archive" class="w-3.5 h-3.5 text-amber-400"></i> ZIP Deploy
+          </button>
+          <button data-tab="commits" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Commits
+          </button>
+          <button data-tab="actions" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="play-circle" class="w-3.5 h-3.5 text-emerald-400"></i> Actions
+          </button>
+          <button data-tab="bot" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="radio" class="w-3.5 h-3.5 text-cyan-400"></i> Bot Live
+          </button>
+          <button data-tab="repos" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> All Repos
+          </button>
+          <button data-tab="settings" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Repo Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: FILES & CODE EDITOR -->
+      <div id="tab-files" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- File Explorer Column -->
+        <div class="lg:col-span-5 glass rounded-2xl p-3.5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div id="breadcrumbs" class="flex items-center gap-1 text-xs font-mono text-slate-300 overflow-x-auto whitespace-nowrap"></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnToggleSelect" type="button" title="Bulk Select" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnBulkDelete" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> <span id="bulkCountLabel">0</span>
+              </button>
+              <button id="btnNewFile" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> New
+              </button>
+              <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload
+                <input id="directFileUpload" type="file" multiple class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="relative mb-2.5">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="fileFilterInput" type="text" placeholder="Filter..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div id="fileList" class="divide-y divide-slate-800/70 max-h-[460px] overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/40"></div>
+        </div>
+
+        <!-- Code Editor Column -->
+        <div class="lg:col-span-7 glass rounded-2xl p-3.5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="file-code-2" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+              <span id="editorFilePath" class="text-xs sm:text-sm font-mono font-medium text-white truncate">No file selected</span>
+              <span id="unsavedDot" title="Unsaved changes" class="hidden w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnExtractRepoZip" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1">
+                <i data-lucide="package-open" class="w-3.5 h-3.5"></i> Extract ZIP
+              </button>
+              <button id="btnDownloadFile" type="button" disabled title="Download file" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-medium flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnCopyCode" type="button" disabled class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-medium flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+              </button>
+              <button id="btnDeleteFile" type="button" disabled class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/30 disabled:opacity-40 text-rose-300 text-xs font-medium flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+              </button>
+            </div>
+          </div>
+
+          <textarea id="codeEditor" spellcheck="false" disabled placeholder="Select a file to edit..." class="code-editor w-full flex-1 min-h-[320px] sm:min-h-[380px] mt-3 p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs sm:text-[13px] font-mono text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"></textarea>
+
+          <div class="mt-3 flex flex-col sm:flex-row gap-2">
+            <input id="commitMsgInput" type="text" placeholder="Commit message" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            <button id="btnSaveFile" type="button" disabled class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-4 h-4"></i> Commit &amp; Push
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 1-CLICK ZIP EXTRACT & PUSH -->
+      <div id="tab-zip" class="tab-panel hidden glass rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+            <i data-lucide="package-open" class="w-5 h-5 text-amber-400"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">ZIP Deploy</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Extract &amp; push <code class="font-mono text-amber-300">.zip</code> to <span id="zipTargetLabel" class="font-mono text-cyan-300"></span>
+            </p>
+          </div>
+        </div>
+
+        <label for="zipFileInput" class="block border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-900/40">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-white">Choose .zip file</p>
+          <p class="text-xs text-slate-500 mt-0.5">Auto-extracts folders &amp; binary files</p>
+          <input id="zipFileInput" type="file" accept=".zip,application/zip" class="hidden" />
+        </label>
+
+        <div id="zipPreviewBox" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+            <div>
+              <p id="zipFileName" class="text-sm font-semibold text-white"></p>
+              <p id="zipStats" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="chkStripRoot" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-indigo-500" />
+              <span>Strip wrapper folder</span>
+            </label>
+          </div>
+
+          <div id="zipFileList" class="max-h-52 overflow-y-auto rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 text-xs font-mono text-slate-300 space-y-1"></div>
+
+          <div id="zipProgressWrap" class="hidden space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span id="zipProgressText">Uploading blobs...</span>
+              <span id="zipProgressPct" class="font-mono">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="zipProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="zipCommitMsg" type="text" value="Deploy extracted ZIP files" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:border-indigo-500 focus:outline-none" />
+            <button id="btnPushZip" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition flex items-center justify-center gap-2">
+              <i data-lucide="rocket" class="w-4 h-4"></i> Extract &amp; Push All Files
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: COMMITS & BRANCHES -->
+      <div id="tab-commits" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="git-branch" class="w-4 h-4 text-cyan-400"></i> Create Branch
+          </h3>
+          <input id="newBranchName" type="text" placeholder="e.g. v2-backup" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-mono text-white focus:border-indigo-500 focus:outline-none" />
+          <button id="btnCreateBranch" type="button" class="w-full py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-semibold transition">Create from Current Branch</button>
+          <div class="pt-2 border-t border-slate-800">
+            <p class="text-xs font-semibold text-slate-400 mb-2">Branches</p>
+            <div id="branchList" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 glass rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-indigo-400"></i> Recent Commits
+          </h3>
+          <div id="commitList" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+
+      <!-- TAB: GITHUB ACTIONS -->
+      <div id="tab-actions" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 glass rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="workflow" class="w-4 h-4 text-emerald-400"></i> Workflows
+            </h3>
+            <button id="btnRefreshActions" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="workflowList" class="space-y-2 max-h-[380px] overflow-y-auto"></div>
+        </div>
+        <div class="lg:col-span-7 glass rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i> Recent Runs
+          </h3>
+          <div id="runList" class="space-y-2 max-h-[400px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+
+      <!-- TAB: BOT LIVE STATUS -->
+      <div id="tab-bot" class="tab-panel hidden space-y-4">
+        <div class="glass rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="botPulseWrap" class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+              <span id="botPulseDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="botLiveName" class="text-base font-bold text-white">Bot Live Monitor</h2>
+                <span id="botLiveBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Demo Live</span>
+              </div>
+              <p id="botLiveMeta" class="text-xs text-slate-400 mt-0.5">Connect your Railway or Cloudflare Tunnel /status.json URL</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:max-w-xl">
+            <input id="botStatusUrlInput" type="url" placeholder="https://your-bot.up.railway.app/status.json" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-mono text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+            <div class="flex items-center gap-2">
+              <button id="btnConnectBotUrl" type="button" class="px-3.5 py-2 rounded-xl btn-glow text-white text-xs font-semibold whitespace-nowrap">Link Bot</button>
+              <button id="btnRefreshBotStatus" type="button" title="Refresh Now" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="glass rounded-2xl p-4">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Ping</p>
+            <p id="kpiPing" class="text-xl sm:text-2xl font-bold font-display text-cyan-300 mt-1">42 ms</p>
+            <p id="kpiUptime" class="text-[11px] text-slate-500 mt-1">Uptime: 14h 22m</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Users / Slots</p>
+            <p id="kpiUsers" class="text-xl sm:text-2xl font-bold font-display text-white mt-1">5 · 12</p>
+            <p id="kpiQuestSlots" class="text-[11px] text-indigo-300 mt-1">Quest Slots: 1/3</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Live Streams</p>
+            <p id="kpiStreams" class="text-xl sm:text-2xl font-bold font-display text-emerald-300 mt-1">2 VCs</p>
+            <p id="kpiRtcMode" class="text-[11px] text-slate-500 mt-1">DAVE E2EE v1 · 1.0s RTCP</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Cloud Backup</p>
+            <p id="kpiBackup" class="text-xl sm:text-2xl font-bold font-display text-amber-300 mt-1">#48</p>
+            <p id="kpiBackupTime" class="text-[11px] text-slate-500 mt-1">Synced 18s ago</p>
+          </div>
+        </div>
+
+        <!-- Health Checks & Auto-Poll -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 glass rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">System Health</h3>
+              <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer">
+                <input id="chkBotAutoPoll" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-cyan-500" />
+                <span>Auto Live</span>
+              </label>
+            </div>
+            <div id="botHealthList" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="lg:col-span-5 glass rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold text-white">Last Poll Response</h3>
+            <pre id="botRawJson" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-56"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ALL REPOS & CREATE REPO -->
+      <div id="tab-repos" class="tab-panel hidden space-y-4">
+        <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="repoSearchInput" type="text" placeholder="Search your repositories..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <button id="btnOpenNewRepo" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Repository
+          </button>
+        </div>
+        <div id="repoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- TAB 5: REPO SETTINGS -->
+      <div id="tab-settings" class="tab-panel hidden max-w-2xl glass rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i> Repository Settings — <span id="settingsRepoName" class="font-mono text-cyan-300"></span>
+        </h3>
+
+        <div class="space-y-3">
+          <div>
+            <label for="settingsDesc" class="block text-xs font-medium text-slate-300 mb-1">Description</label>
+            <input id="settingsDesc" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div>
+              <p class="text-sm font-semibold text-white">Private Repository</p>
+              <p class="text-xs text-slate-500">Hide from public</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="settingsPrivateToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+
+          <button id="btnSaveRepoSettings" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">Save Changes</button>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-rose-400">Danger Zone</p>
+            <p class="text-xs text-slate-500">Permanent action</p>
+          </div>
+          <button id="btnDeleteRepo" type="button" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 text-xs font-bold transition">Delete Repository</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-white"></h3>
+        <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="space-y-3 text-sm text-slate-300"></div>
+      <div id="modalFooter" class="flex justify-end gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm sm:ml-auto pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // STATE & DEMO DATA
+    // =========================================================================
+    const state = {
+      token: '',
+      demo: false,
+      user: null,
+      repos: [],
+      currentRepo: null,   // { owner, name, full_name, private, default_branch, description }
+      branches: [],
+      currentBranch: 'main',
+      currentPath: '',
+      entries: [],         // files/dirs in currentPath
+      selectedFile: null,  // { path, sha, size, name, isBinary }
+      originalContent: '',
+      selectMode: false,
+      selectedPaths: new Set(),
+      zipObj: null,
+      zipFileName: '',
+      zipEntries: [],      // [{ path, fileObj }]
+      botStatusUrl: '',
+      botPollTimer: null,
+    };
+
+    const DEMO_REPOS = [
+      {
+        id: 1, name: 'ZIIRO', full_name: 'notzahidgg/ZIIRO', private: true,
+        default_branch: 'main', description: 'ZIIRO Music Discord Bot', updated_at: new Date().toISOString(),
+        owner: { login: 'notzahidgg' }
+      },
+      {
+        id: 2, name: 'Kizo', full_name: 'notzahidgg/Kizo', private: true,
+        default_branch: 'main', description: 'QuestPulse v10 Discord Bot', updated_at: new Date().toISOString(),
+        owner: { login: 'notzahidgg' }
+      }
+    ];
+
+    const DEMO_FILES = {
+      'notzahidgg/ZIIRO': {
+        'Dockerfile': 'FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nCMD ["python", "-m", "bot.main"]\n',
+        'requirements.txt': 'discord.py[voice]>=2.7.1\nyt-dlp[default]>=2025.11.12\nnumpy>=1.26\n',
+        'README.md': '# ZIIRO MUSIC\nAdaptive Discord Music Bot.\n',
+        'bot/main.py': 'import asyncio\nfrom bot.config import Settings\n\nprint("ZIIRO Ready")\n',
+        'ads/README.txt': 'Drop 5-10s .mp3 sponsor audio clips here.\n',
+      },
+      'notzahidgg/Kizo': {
+        'core.py': '# QuestPulse v10 Core (Config + SecretBox + Emojis)\n',
+        'engines.py': '# QuestPulse v10 Engines (Stream RTC v4 + Gateway v9 + Quests + Spoofer)\n',
+        'bot.py': '# QuestPulse v10 Discord Bot\n',
+        'main.py': 'from bot import main\nif __name__ == "__main__":\n    main()\n',
+        'config.json': '{\n  "MAX_GLOBAL_QUEST_SLOTS": 3,\n  "BACKUP_INTERVAL_SEC": 30\n}\n',
+      }
+    };
+
+    // =========================================================================
+    // HELPERS (Toast, Modal, Base64 UTF-8, Safe localStorage)
+    // =========================================================================
+    function storageGet(k) {
+      try { return localStorage.getItem(k) || ''; } catch { return ''; }
+    }
+    function storageSet(k, v) {
+      try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch {}
+    }
+
+    function showToast(message, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        info: 'bg-slate-900/95 border-indigo-500/40 text-slate-100',
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = message;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3600);
+    }
+
+    function openModal(title, bodyHtml, buttons) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const footer = document.getElementById('modalFooter');
+      footer.innerHTML = '';
+      buttons.forEach(btn => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = btn.label;
+        b.className = btn.cls || 'px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white';
+        b.addEventListener('click', () => btn.onClick());
+        footer.appendChild(b);
+      });
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+    function base64ToUtf8(b64) {
+      const clean = (b64 || '').replace(/\s/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+    function uint8ToBase64(u8) {
+      let bin = '';
+      for (let i = 0; i < u8.length; i += 0x8000) {
+        bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]); }
+    function formatBytes(b) {
+      if (b < 1024) return `${b} B`;
+      if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / 1048576).toFixed(2)} MB`;
+    }
+    function isBinaryName(name) {
+      return /\.(png|jpg|jpeg|gif|webp|ico|zip|mp3|wav|ogg|m4a|opus|pdf|exe|bin|sqlite3|db|woff2?)$/i.test(name);
+    }
+
+    // =========================================================================
+    // GITHUB REST API CLIENT
+    // =========================================================================
+    async function ghApi(path, opts = {}) {
+      const url = path.startsWith('http') ? path : `https://api.github.com${path}`;
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${state.token}`,
+        ...(opts.headers || {}),
+      };
+      if (opts.body && typeof opts.body !== 'string') {
+        headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(opts.body);
+      }
+      let res, data;
+      for (let attempt = 0; ; attempt++) {
+        res = await fetch(url, { ...opts, headers, cache: 'no-store' });
+        const rem = res.headers.get('x-ratelimit-remaining');
+        if (rem !== null) {
+          const rb = document.getElementById('rateBadge');
+          rb.textContent = `${rem} req`;
+          rb.classList.remove('hidden');
+        }
+        if (res.status === 204) return null;
+        data = await res.json().catch(() => ({}));
+        const limited = (res.status === 403 || res.status === 429) && /secondary|abuse/i.test(data.message || '');
+        if (!limited || attempt >= 2) break;
+        const wait = Math.min(parseInt(res.headers.get('retry-after') || '', 10) || 5, 20);
+        await new Promise(r => setTimeout(r, wait * 1000));
+      }
+      if (!res.ok) {
+        const err = new Error(data.message || `GitHub HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    // =========================================================================
+    // CONNECT / AUTH
+    // =========================================================================
+    async function connectWithToken(rawToken) {
+      const tok = (rawToken || '').trim();
+      if (!tok) {
+        showToast('Please paste your GitHub Personal Access Token.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btnDoConnect');
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+      try {
+        state.token = tok;
+        state.demo = false;
+        const user = await ghApi('/user');
+        state.user = user;
+        if (document.getElementById('chkRememberToken').checked) {
+          storageSet('gitstudio_token', tok);
+        } else {
+          storageSet('gitstudio_token', '');
+        }
+        await loadRepos();
+        enterWorkspace();
+        showToast(`Connected as @${user.login}`, 'success');
+      } catch (err) {
+        state.token = '';
+        showToast(`Auth failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="plug-zap" class="w-4 h-4"></i><span>Connect</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function startDemoMode() {
+      state.demo = true;
+      state.token = '';
+      state.user = { login: 'notzahidgg (Demo)', avatar_url: '' };
+      state.repos = JSON.parse(JSON.stringify(DEMO_REPOS));
+      enterWorkspace();
+      populateRepoSelect();
+      if (state.repos.length) selectRepo(state.repos[0].full_name);
+      showToast('Demo Mode active — paste your GitHub token anytime to go live.', 'info');
+    }
+
+    function enterWorkspace() {
+      document.getElementById('connectCard').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+      document.getElementById('headerSubtitle').textContent = state.demo ? 'Demo Preview Mode' : 'Connected to GitHub API';
+      const chip = document.getElementById('userChip');
+      chip.classList.remove('hidden');
+      chip.classList.add('flex');
+      document.getElementById('userLogin').textContent = state.user.login;
+      const av = document.getElementById('userAvatar');
+      if (state.user.avatar_url) {
+        av.src = state.user.avatar_url;
+        av.classList.remove('hidden');
+      } else {
+        av.classList.add('hidden');
+      }
+      document.getElementById('btnConnectLabel').textContent = state.demo ? 'Use Real Token' : 'Switch Token';
+      renderRepoGrid();
+    }
+
+    // =========================================================================
+    // REPOSITORIES & BRANCHES
+    // =========================================================================
+    async function loadRepos() {
+      if (state.demo) {
+        populateRepoSelect();
+        renderRepoGrid();
+        return;
+      }
+      const repos = await ghApi('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator');
+      state.repos = repos;
+      populateRepoSelect();
+      renderRepoGrid();
+      if (repos.length > 0) {
+        const keep = state.currentRepo && repos.find(r => r.full_name === state.currentRepo.full_name);
+        await selectRepo(keep ? keep.full_name : repos[0].full_name);
+      }
+    }
+
+    function populateRepoSelect() {
+      const sel = document.getElementById('repoSelect');
+      sel.innerHTML = '';
+      state.repos.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.full_name;
+        opt.textContent = `${r.name} ${r.private ? '🔒' : '🌐'}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function selectRepo(fullName) {
+      const repo = state.repos.find(r => r.full_name === fullName);
+      if (!repo) return;
+      state.currentRepo = repo;
+      state.currentPath = '';
+      state.selectedFile = null;
+      document.getElementById('repoSelect').value = repo.full_name;
+      const vis = document.getElementById('repoVisBadge');
+      vis.textContent = repo.private ? 'Private' : 'Public';
+      vis.className = repo.private
+        ? 'text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30'
+        : 'text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+      document.getElementById('settingsRepoName').textContent = repo.full_name;
+      document.getElementById('settingsDesc').value = repo.description || '';
+      document.getElementById('settingsPrivateToggle').checked = !!repo.private;
+      resetEditor();
+
+      await loadBranches();
+      await loadDirectory('');
+      await loadCommits();
+      await loadActions();
+    }
+
+    async function loadBranches() {
+      const sel = document.getElementById('branchSelect');
+      sel.innerHTML = '';
+      if (state.demo) {
+        state.branches = [{ name: 'main', commit: { sha: 'demo123' } }];
+      } else {
+        try {
+          state.branches = await ghApi(`/repos/${state.currentRepo.full_name}/branches?per_page=50`);
+        } catch {
+          state.branches = [{ name: state.currentRepo.default_branch || 'main', commit: { sha: '' } }];
+        }
+      }
+      if (!state.branches.length) {
+        state.branches = [{ name: state.currentRepo.default_branch || 'main', commit: { sha: '' } }];
+      }
+      state.branches.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.name;
+        opt.textContent = b.name;
+        sel.appendChild(opt);
+      });
+      state.currentBranch = state.currentRepo.default_branch || state.branches[0].name;
+      sel.value = state.currentBranch;
+      updateZipTargetLabel();
+      renderBranchList();
+    }
+
+    function updateZipTargetLabel() {
+      if (state.currentRepo) {
+        document.getElementById('zipTargetLabel').textContent = `${state.currentRepo.full_name} (${state.currentBranch})`;
+      }
+    }
+
+    function renderBranchList() {
+      const box = document.getElementById('branchList');
+      box.innerHTML = '';
+      state.branches.forEach(b => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        const active = b.name === state.currentBranch;
+        row.className = `w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-mono transition ${active ? 'bg-indigo-600/25 border border-indigo-500/40 text-indigo-200' : 'bg-slate-900/70 hover:bg-slate-800 text-slate-300'}`;
+        row.innerHTML = `<span>${esc(b.name)}</span><span class="text-[10px] text-slate-500">${(b.commit?.sha || '').slice(0, 7)}</span>`;
+        row.addEventListener('click', async () => {
+          state.currentBranch = b.name;
+          document.getElementById('branchSelect').value = b.name;
+          updateZipTargetLabel();
+          renderBranchList();
+          await loadDirectory('');
+          await loadCommits();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // FILE EXPLORER & EDITOR
+    // =========================================================================
+    async function loadDirectory(path) {
+      state.currentPath = path;
+      renderBreadcrumbs();
+      const list = document.getElementById('fileList');
+      list.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Loading files...</div>';
+
+      try {
+        if (state.demo) {
+          const repoFiles = DEMO_FILES[state.currentRepo.full_name] || {};
+          const prefix = path ? `${path}/` : '';
+          const dirs = new Set();
+          const files = [];
+          Object.keys(repoFiles).forEach(fp => {
+            if (!fp.startsWith(prefix)) return;
+            const rest = fp.slice(prefix.length);
+            if (rest.includes('/')) {
+              dirs.add(rest.split('/')[0]);
+            } else {
+              files.push({ name: rest, path: fp, type: 'file', size: repoFiles[fp].length, sha: 'demo' });
+            }
+          });
+          state.entries = [
+            ...[...dirs].sort().map(d => ({ name: d, path: prefix + d, type: 'dir', size: 0 })),
+            ...files.sort((a, b) => a.name.localeCompare(b.name)),
+          ];
+        } else {
+          const encPath = path ? `/${path.split('/').map(encodeURIComponent).join('/')}` : '';
+          const data = await ghApi(`/repos/${state.currentRepo.full_name}/contents${encPath}?ref=${encodeURIComponent(state.currentBranch)}`);
+          const arr = Array.isArray(data) ? data : [data];
+          state.entries = arr.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+        }
+        renderFileList();
+      } catch (err) {
+        state.entries = [];
+        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">${err.message.includes('404') || err.message.includes('empty') ? 'This repository or folder is empty. Click New or use ZIP Deploy!' : esc(err.message)}</div>`;
+      }
+    }
+
+    function renderBreadcrumbs() {
+      const bc = document.getElementById('breadcrumbs');
+      bc.innerHTML = '';
+      const rootBtn = document.createElement('button');
+      rootBtn.type = 'button';
+      rootBtn.className = 'hover:text-indigo-300 font-semibold';
+      rootBtn.textContent = state.currentRepo ? state.currentRepo.name : 'root';
+      rootBtn.addEventListener('click', () => loadDirectory(''));
+      bc.appendChild(rootBtn);
+
+      if (state.currentPath) {
+        const parts = state.currentPath.split('/');
+        let acc = '';
+        parts.forEach((p, idx) => {
+          acc = acc ? `${acc}/${p}` : p;
+          const sep = document.createElement('span');
+          sep.className = 'text-slate-600';
+          sep.textContent = '/';
+          bc.appendChild(sep);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = idx === parts.length - 1 ? 'text-white font-semibold' : 'hover:text-indigo-300';
+          btn.textContent = p;
+          const target = acc;
+          btn.addEventListener('click', () => loadDirectory(target));
+          bc.appendChild(btn);
+        });
+      }
+    }
+
+    function renderFileList() {
+      const q = document.getElementById('fileFilterInput').value.trim().toLowerCase();
+      const list = document.getElementById('fileList');
+      list.innerHTML = '';
+
+      if (state.currentPath) {
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'w-full px-3 py-2.5 flex items-center gap-2.5 hover:bg-slate-800/70 text-left text-xs font-mono text-slate-400';
+        up.innerHTML = '<i data-lucide="corner-left-up" class="w-3.5 h-3.5"></i><span>..</span>';
+        up.addEventListener('click', () => {
+          const parent = state.currentPath.split('/').slice(0, -1).join('/');
+          loadDirectory(parent);
+        });
+        list.appendChild(up);
+      }
+
+      const filtered = state.entries.filter(e => !q || e.name.toLowerCase().includes(q));
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'p-6 text-center text-xs text-slate-500';
+        empty.textContent = 'No matching files.';
+        list.appendChild(empty);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      filtered.forEach(item => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        const isSelected = state.selectedFile && state.selectedFile.path === item.path;
+        row.className = `w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left transition ${isSelected ? 'bg-indigo-600/20 text-indigo-200' : 'hover:bg-slate-800/60 text-slate-200'}`;
+        const icon = item.type === 'dir' ? 'folder' : item.name.endsWith('.zip') ? 'file-archive' : 'file-code-2';
+        const iconCls = item.type === 'dir' ? 'text-indigo-400' : item.name.endsWith('.zip') ? 'text-amber-400' : 'text-slate-400';
+        const checked = state.selectedPaths.has(item.path);
+        const checkHtml = (state.selectMode && item.type === 'file')
+          ? `<span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-600'}">${checked ? '✓' : ''}</span>`
+          : '';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${checkHtml}
+            <i data-lucide="${icon}" class="w-4 h-4 ${iconCls} shrink-0"></i>
+            <span class="text-xs font-mono truncate">${esc(item.name)}</span>
+          </div>
+          <span class="text-[10px] font-mono text-slate-500 shrink-0">${item.type === 'file' ? formatBytes(item.size || 0) : ''}</span>
+        `;
+        row.addEventListener('click', () => {
+          if (state.selectMode && item.type === 'file') {
+            if (state.selectedPaths.has(item.path)) state.selectedPaths.delete(item.path);
+            else state.selectedPaths.add(item.path);
+            updateBulkBar();
+            renderFileList();
+          } else if (item.type === 'dir') {
+            loadDirectory(item.path);
+          } else {
+            openFile(item);
+          }
+        });
+        list.appendChild(row);
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetEditor() {
+      state.selectedFile = null;
+      document.getElementById('editorFilePath').textContent = 'Select a file to view or edit';
+      const ed = document.getElementById('codeEditor');
+      ed.value = '';
+      ed.disabled = true;
+      document.getElementById('commitMsgInput').value = '';
+      document.getElementById('btnSaveFile').disabled = true;
+      document.getElementById('btnCopyCode').disabled = true;
+      document.getElementById('btnDownloadFile').disabled = true;
+      document.getElementById('unsavedDot').classList.add('hidden');
+      state.originalContent = '';
+      document.getElementById('btnDeleteFile').disabled = true;
+      document.getElementById('btnExtractRepoZip').classList.add('hidden');
+    }
+
+    async function openFile(item) {
+      const ed = document.getElementById('codeEditor');
+      if (state.selectedFile && !state.selectedFile.isBinary && !ed.disabled && ed.value !== state.originalContent && !confirm('Unsaved changes will be lost. Open another file?')) return;
+      document.getElementById('editorFilePath').textContent = item.path;
+      ed.value = 'Loading...';
+      ed.disabled = true;
+      const isZip = item.name.toLowerCase().endsWith('.zip');
+      const isBin = isBinaryName(item.name);
+
+      try {
+        let content = '';
+        let sha = item.sha;
+        if (state.demo) {
+          content = (DEMO_FILES[state.currentRepo.full_name] || {})[item.path] || '';
+        } else if (!isBin) {
+          const encPath = item.path.split('/').map(encodeURIComponent).join('/');
+          const data = await ghApi(`/repos/${state.currentRepo.full_name}/contents/${encPath}?ref=${encodeURIComponent(state.currentBranch)}`);
+          sha = data.sha;
+          let b64 = data.content || '';
+          if (!b64 && data.size > 0) b64 = (await ghApi(`/repos/${state.currentRepo.full_name}/git/blobs/${data.sha}`)).content || '';
+          content = b64 ? base64ToUtf8(b64) : '';
+        }
+        state.selectedFile = { path: item.path, name: item.name, sha, size: item.size, isBinary: isBin };
+        renderFileList();
+
+        document.getElementById('btnDeleteFile').disabled = false;
+        const extractBtn = document.getElementById('btnExtractRepoZip');
+        if (isZip) extractBtn.classList.remove('hidden');
+        else extractBtn.classList.add('hidden');
+
+        if (isBin) {
+          ed.value = isZip
+            ? `[ZIP Archive: ${item.name} — ${formatBytes(item.size)}]\n\nClick "Extract ZIP to Root" above to unzip every file directly into ${state.currentRepo.full_name} and remove this archive!`
+            : `[Binary file: ${item.name} (${formatBytes(item.size)}) — preview not available]`;
+          ed.disabled = true;
+          document.getElementById('btnSaveFile').disabled = true;
+          document.getElementById('btnCopyCode').disabled = true;
+        } else {
+          ed.value = content;
+          ed.disabled = false;
+          document.getElementById('btnSaveFile').disabled = false;
+          document.getElementById('btnCopyCode').disabled = false;
+          document.getElementById('btnDownloadFile').disabled = false;
+          state.originalContent = content;
+          document.getElementById('unsavedDot').classList.add('hidden');
+          document.getElementById('commitMsgInput').value = `Update ${item.name}`;
+        }
+      } catch (err) {
+        ed.value = `Error loading file: ${err.message}`;
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function saveCurrentFile() {
+      if (!state.selectedFile || state.selectedFile.isBinary) return;
+      const content = document.getElementById('codeEditor').value;
+      const msg = document.getElementById('commitMsgInput').value.trim() || `Update ${state.selectedFile.path}`;
+      const btn = document.getElementById('btnSaveFile');
+      btn.disabled = true;
+      btn.textContent = 'Pushing...';
+
+      try {
+        if (state.demo) {
+          DEMO_FILES[state.currentRepo.full_name][state.selectedFile.path] = content;
+        } else {
+          const encPath = state.selectedFile.path.split('/').map(encodeURIComponent).join('/');
+          const res = await ghApi(`/repos/${state.currentRepo.full_name}/contents/${encPath}`, {
+            method: 'PUT',
+            body: {
+              message: msg,
+              content: utf8ToBase64(content),
+              sha: state.selectedFile.sha,
+              branch: state.currentBranch,
+            },
+          });
+          state.selectedFile.sha = res.content.sha;
+        }
+        state.originalContent = content;
+        document.getElementById('unsavedDot').classList.add('hidden');
+        showToast(`Committed ${state.selectedFile.path}`, 'success');
+        await loadCommits();
+      } catch (err) {
+        showToast(`Commit failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Commit &amp; Push';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function promptNewFile() {
+      const prefix = state.currentPath ? `${state.currentPath}/` : '';
+      openModal(
+        'Create New File',
+        `<div>
+          <label class="block text-xs text-slate-400 mb-1">File path (folders auto-created)</label>
+          <input id="modalNewFilePath" type="text" value="${esc(prefix)}" placeholder="e.g. bot/helper.py" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Initial content</label>
+          <textarea id="modalNewFileContent" rows="5" placeholder="# Write code here..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white focus:border-indigo-500 focus:outline-none"></textarea>
+        </div>`,
+        [
+          { label: 'Cancel', onClick: closeModal },
+          {
+            label: 'Create & Push',
+            cls: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white',
+            onClick: async () => {
+              const fp = document.getElementById('modalNewFilePath').value.trim().replace(/^\/+/, '');
+              const body = document.getElementById('modalNewFileContent').value;
+              if (!fp) return showToast('Enter a valid file path.', 'error');
+              closeModal();
+              try {
+                if (state.demo) {
+                  DEMO_FILES[state.currentRepo.full_name][fp] = body;
+                } else {
+                  const encPath = fp.split('/').map(encodeURIComponent).join('/');
+                  await ghApi(`/repos/${state.currentRepo.full_name}/contents/${encPath}`, {
+                    method: 'PUT',
+                    body: { message: `Create ${fp}`, content: utf8ToBase64(body), branch: state.currentBranch },
+                  });
+                }
+                showToast(`Created ${fp}`, 'success');
+                await loadDirectory(state.currentPath);
+                await loadCommits();
+              } catch (err) {
+                showToast(`Create failed: ${err.message}`, 'error');
+              }
+            },
+          },
+        ]
+      );
+    }
+
+    function promptDeleteFile() {
+      if (!state.selectedFile) return;
+      const target = state.selectedFile;
+      openModal(
+        'Delete File',
+        `<p>Permanently delete <code class="font-mono text-rose-300">${esc(target.path)}</code> from <code class="font-mono">${esc(state.currentBranch)}</code>?</p>`,
+        [
+          { label: 'Cancel', onClick: closeModal },
+          {
+            label: 'Delete File',
+            cls: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white',
+            onClick: async () => {
+              closeModal();
+              try {
+                if (state.demo) {
+                  delete DEMO_FILES[state.currentRepo.full_name][target.path];
+                } else {
+                  const encPath = target.path.split('/').map(encodeURIComponent).join('/');
+                  await ghApi(`/repos/${state.currentRepo.full_name}/contents/${encPath}`, {
+                    method: 'DELETE',
+                    body: { message: `Delete ${target.path}`, sha: target.sha, branch: state.currentBranch },
+                  });
+                }
+                showToast(`Deleted ${target.path}`, 'success');
+                resetEditor();
+                await loadDirectory(state.currentPath);
+                await loadCommits();
+              } catch (err) {
+                showToast(`Delete failed: ${err.message}`, 'error');
+              }
+            },
+          },
+        ]
+      );
+    }
+
+    async function handleDirectFileUpload(files) {
+      if (!files || !files.length) return;
+      const prefix = state.currentPath ? `${state.currentPath}/` : '';
+      const prepared = [];
+      for (const f of files) {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        prepared.push({ path: `${prefix}${f.name}`, base64: uint8ToBase64(buf) });
+      }
+      try {
+        await commitFilesAtomically(prepared, `Upload ${prepared.length} file(s)`);
+        showToast(`Uploaded ${prepared.length} file(s)`, 'success');
+        await loadDirectory(state.currentPath);
+        await loadCommits();
+      } catch (err) {
+        showToast(`Upload failed: ${err.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // ATOMIC MULTI-FILE GIT COMMIT (GitHub Git Data API) + 1-CLICK ZIP EXTRACT
+    // =========================================================================
+    async function commitFilesAtomically(fileItems, message, deletePaths = [], onProgress = null) {
+      if (state.demo) {
+        fileItems.forEach((f, idx) => {
+          DEMO_FILES[state.currentRepo.full_name][f.path] = '[Uploaded binary/text content]';
+          if (onProgress) onProgress(idx + 1, fileItems.length, `Uploading ${f.path}`);
+        });
+        deletePaths.forEach(p => delete DEMO_FILES[state.currentRepo.full_name][p]);
+        showToast(`Demo: pushed ${fileItems.length} file(s)!`, 'success');
+        return;
+      }
+
+      const repo = state.currentRepo.full_name;
+      const branch = state.currentBranch;
+      let refData;
+      try {
+        refData = await ghApi(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
+      } catch (e) {
+        // Bootstrap brand-new empty repository with the first file via Contents API
+        if (fileItems.length > 0 && (e.status === 404 || e.status === 409)) {
+          const first = fileItems[0];
+          const encFirst = first.path.split('/').map(encodeURIComponent).join('/');
+          await ghApi(`/repos/${repo}/contents/${encFirst}`, {
+            method: 'PUT',
+            body: { message: `Init ${first.path}`, content: first.base64, branch },
+          });
+          fileItems = fileItems.slice(1);
+          if (!fileItems.length && !deletePaths.length) return;
+          refData = await ghApi(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
+        } else {
+          throw e;
+        }
+      }
+      const baseCommitSha = refData.object.sha;
+      const commitData = await ghApi(`/repos/${repo}/git/commits/${baseCommitSha}`);
+      const baseTreeSha = commitData.tree.sha;
+
+      const treeEntries = [];
+      for (let i = 0; i < fileItems.length; i++) {
+        const item = fileItems[i];
+        if (onProgress) onProgress(i + 1, fileItems.length, `Uploading ${item.path}`);
+        const blob = await ghApi(`/repos/${repo}/git/blobs`, {
+          method: 'POST',
+          body: { content: item.base64, encoding: 'base64' },
+        });
+        treeEntries.push({ path: item.path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+
+      deletePaths.forEach(p => {
+        treeEntries.push({ path: p, mode: '100644', type: 'blob', sha: null });
+      });
+
+      const newTree = await ghApi(`/repos/${repo}/git/trees`, {
+        method: 'POST',
+        body: { base_tree: baseTreeSha, tree: treeEntries },
+      });
+
+      const newCommit = await ghApi(`/repos/${repo}/git/commits`, {
+        method: 'POST',
+        body: { message, tree: newTree.sha, parents: [baseCommitSha] },
+      });
+
+      await ghApi(`/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: 'PATCH',
+        body: { sha: newCommit.sha },
+      });
+    }
+
+    function keepZipEntry(p, e) {
+      return !e.dir && !/(^|\/)(__MACOSX|\.git)(\/|$)/.test(p) && !/(^|\/)(\.DS_Store|Thumbs\.db)$/i.test(p);
+    }
+
+    function computeZipPaths(rawPaths, stripRoot) {
+      const clean = rawPaths.map(p => p.replace(/^\/+/, ''));
+      if (!stripRoot || !clean.length) return clean;
+      const firstParts = new Set(clean.map(p => (p.includes('/') ? p.split('/')[0] : '')));
+      if (firstParts.size === 1 && !firstParts.has('')) {
+        const prefix = `${[...firstParts][0]}/`;
+        return clean.map(p => p.slice(prefix.length));
+      }
+      return clean;
+    }
+
+    async function handleZipFilePicked(file) {
+      if (!file) return;
+      try {
+        const zip = await JSZip.loadAsync(file);
+        const entries = [];
+        zip.forEach((relPath, zipEntry) => {
+          if (keepZipEntry(relPath, zipEntry)) {
+            entries.push({ rawPath: relPath, entry: zipEntry });
+          }
+        });
+        if (!entries.length) {
+          showToast('ZIP file is empty!', 'error');
+          return;
+        }
+        state.zipObj = zip;
+        state.zipFileName = file.name;
+        state.zipEntries = entries;
+        renderZipPreview();
+      } catch (err) {
+        showToast(`Invalid ZIP: ${err.message}`, 'error');
+      }
+    }
+
+    function renderZipPreview() {
+      const strip = document.getElementById('chkStripRoot').checked;
+      const mapped = computeZipPaths(state.zipEntries.map(e => e.rawPath), strip);
+      document.getElementById('zipFileName').textContent = state.zipFileName;
+      document.getElementById('zipStats').textContent = `${mapped.length} files ready to extract & commit`;
+      const list = document.getElementById('zipFileList');
+      list.innerHTML = mapped.slice(0, 80).map(p => `<div>+ ${esc(p)}</div>`).join('')
+        + (mapped.length > 80 ? `<div class="text-slate-500">...and ${mapped.length - 80} more files</div>` : '');
+      document.getElementById('zipPreviewBox').classList.remove('hidden');
+    }
+
+    async function pushPickedZip() {
+      if (!state.zipEntries.length || !state.currentRepo) return;
+      const strip = document.getElementById('chkStripRoot').checked;
+      const mapped = computeZipPaths(state.zipEntries.map(e => e.rawPath), strip);
+      const msg = document.getElementById('zipCommitMsg').value.trim() || `Extract ${state.zipFileName}`;
+      const btn = document.getElementById('btnPushZip');
+      const wrap = document.getElementById('zipProgressWrap');
+      const bar = document.getElementById('zipProgressBar');
+      const pctEl = document.getElementById('zipProgressPct');
+      const txtEl = document.getElementById('zipProgressText');
+
+      btn.disabled = true;
+      wrap.classList.remove('hidden');
+      try {
+        const items = [];
+        for (let i = 0; i < state.zipEntries.length; i++) {
+          const u8 = await state.zipEntries[i].entry.async('uint8array');
+          items.push({ path: mapped[i], base64: uint8ToBase64(u8) });
+        }
+        await commitFilesAtomically(items, msg, [], (done, total, label) => {
+          const pct = Math.round((done / total) * 100);
+          bar.style.width = `${pct}%`;
+          pctEl.textContent = `${pct}%`;
+          txtEl.textContent = `${label} (${done}/${total})`;
+        });
+        showToast(`Extracted & pushed ${items.length} files to ${state.currentRepo.name}!`, 'success');
+        await loadDirectory('');
+        await loadCommits();
+      } catch (err) {
+        showToast(`ZIP push failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function extractRepoZipFile() {
+      if (!state.selectedFile || !state.selectedFile.name.toLowerCase().endsWith('.zip')) return;
+      if (state.demo) {
+        showToast('Connect your real GitHub token to extract a live repo ZIP.', 'info');
+        return;
+      }
+      const btn = document.getElementById('btnExtractRepoZip');
+      btn.disabled = true;
+      btn.textContent = 'Extracting...';
+      try {
+        const repo = state.currentRepo.full_name;
+        const blob = await ghApi(`/repos/${repo}/git/blobs/${state.selectedFile.sha}`);
+        const binStr = atob((blob.content || '').replace(/\s/g, ''));
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const zip = await JSZip.loadAsync(bytes);
+        const entries = [];
+        zip.forEach((relPath, zipEntry) => {
+          if (keepZipEntry(relPath, zipEntry)) {
+            entries.push({ rawPath: relPath, entry: zipEntry });
+          }
+        });
+        if (!entries.length) throw new Error('ZIP has no extractable files');
+        const mapped = computeZipPaths(entries.map(e => e.rawPath), true);
+        const items = [];
+        for (let i = 0; i < entries.length; i++) {
+          const u8 = await entries[i].entry.async('uint8array');
+          items.push({ path: mapped[i], base64: uint8ToBase64(u8) });
+        }
+        await commitFilesAtomically(
+          items,
+          `Extract ${state.selectedFile.name} to root`,
+          [state.selectedFile.path]
+        );
+        showToast(`Extracted ${items.length} files & removed ${state.selectedFile.name}!`, 'success');
+        resetEditor();
+        await loadDirectory('');
+        await loadCommits();
+      } catch (err) {
+        showToast(`Extract failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="package-open" class="w-3.5 h-3.5"></i> Extract ZIP to Root';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // COMMITS, BRANCHES, ALL REPOS, SETTINGS
+    // =========================================================================
+    async function loadCommits() {
+      const box = document.getElementById('commitList');
+      box.innerHTML = '<p class="text-xs text-slate-400">Loading commits...</p>';
+      try {
+        const commits = state.demo
+          ? [{ sha: '3ba4aa90', commit: { message: 'Initial setup', author: { name: 'notzahidgg', date: new Date().toISOString() } } }]
+          : await ghApi(`/repos/${state.currentRepo.full_name}/commits?sha=${encodeURIComponent(state.currentBranch)}&per_page=20`);
+        box.innerHTML = '';
+        commits.forEach(c => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-start justify-between gap-2';
+          const dateStr = new Date(c.commit.author.date).toLocaleString();
+          card.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-medium text-white truncate">${esc(c.commit.message.split('\n')[0])}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${esc(c.commit.author?.name || 'unknown')} • ${dateStr}</p>
+            </div>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-indigo-300 shrink-0">${c.sha.slice(0, 7)}</span>
+          `;
+          box.appendChild(card);
+        });
+      } catch (err) {
+        box.innerHTML = `<p class="text-xs text-slate-500">${esc(err.message)}</p>`;
+      }
+    }
+
+    async function createBranch() {
+      const name = document.getElementById('newBranchName').value.trim().replace(/\s+/g, '-');
+      if (!name) return showToast('Enter a branch name.', 'error');
+      try {
+        if (state.demo) {
+          state.branches.push({ name, commit: { sha: 'demo999' } });
+        } else {
+          const ref = await ghApi(`/repos/${state.currentRepo.full_name}/git/ref/heads/${encodeURIComponent(state.currentBranch)}`);
+          await ghApi(`/repos/${state.currentRepo.full_name}/git/refs`, {
+            method: 'POST',
+            body: { ref: `refs/heads/${name}`, sha: ref.object.sha },
+          });
+        }
+        document.getElementById('newBranchName').value = '';
+        showToast(`Branch "${name}" created!`, 'success');
+        await loadBranches();
+      } catch (err) {
+        showToast(`Branch failed: ${err.message}`, 'error');
+      }
+    }
+
+    function renderRepoGrid() {
+      const q = (document.getElementById('repoSearchInput').value || '').trim().toLowerCase();
+      const grid = document.getElementById('repoGrid');
+      grid.innerHTML = '';
+      const list = state.repos.filter(r => !q || r.name.toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q));
+      list.forEach(r => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'glass rounded-2xl p-4 text-left hover:border-indigo-500/50 transition flex flex-col justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 w-full">
+            <span class="text-sm font-bold text-white truncate">${esc(r.name)}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full shrink-0 ${r.private ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}">${r.private ? 'Private' : 'Public'}</span>
+          </div>
+          <p class="text-xs text-slate-400 line-clamp-2">${esc(r.description || 'No description')}</p>
+          <div class="text-[11px] font-mono text-slate-500 flex items-center justify-between w-full pt-1">
+            <span>${esc(r.default_branch || 'main')}</span>
+            <span>Open →</span>
+          </div>
+        `;
+        card.addEventListener('click', async () => {
+          await selectRepo(r.full_name);
+          switchTab('files');
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function promptNewRepo() {
+      openModal(
+        'Create New Repository',
+        `<div>
+          <label class="block text-xs text-slate-400 mb-1">Repository Name</label>
+          <input id="modalRepoName" type="text" placeholder="e.g. my-discord-bot" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Description (optional)</label>
+          <input id="modalRepoDesc" type="text" placeholder="Short description" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="modalRepoPrivate" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-indigo-500" />
+          <span>Make Private (recommended for bots)</span>
+        </label>`,
+        [
+          { label: 'Cancel', onClick: closeModal },
+          {
+            label: 'Create Repo',
+            cls: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white',
+            onClick: async () => {
+              const name = document.getElementById('modalRepoName').value.trim();
+              const description = document.getElementById('modalRepoDesc').value.trim();
+              const isPrivate = document.getElementById('modalRepoPrivate').checked;
+              if (!name) return showToast('Enter a repository name.', 'error');
+              closeModal();
+              try {
+                if (state.demo) {
+                  const full = `notzahidgg/${name}`;
+                  state.repos.unshift({ id: Date.now(), name, full_name: full, private: isPrivate, default_branch: 'main', description, owner: { login: 'notzahidgg' } });
+                  DEMO_FILES[full] = { 'README.md': `# ${name}\n` };
+                  populateRepoSelect();
+                  renderRepoGrid();
+                  await selectRepo(full);
+                } else {
+                  const created = await ghApi('/user/repos', {
+                    method: 'POST',
+                    body: { name, description, private: isPrivate, auto_init: true },
+                  });
+                  await loadRepos();
+                  await selectRepo(created.full_name);
+                }
+                switchTab('files');
+                showToast(`Created ${name}!`, 'success');
+              } catch (err) {
+                showToast(`Create repo failed: ${err.message}`, 'error');
+              }
+            },
+          },
+        ]
+      );
+    }
+
+    async function saveRepoSettings() {
+      if (!state.currentRepo) return;
+      const description = document.getElementById('settingsDesc').value.trim();
+      const isPrivate = document.getElementById('settingsPrivateToggle').checked;
+      try {
+        if (state.demo) {
+          state.currentRepo.description = description;
+          state.currentRepo.private = isPrivate;
+        } else {
+          const updated = await ghApi(`/repos/${state.currentRepo.full_name}`, {
+            method: 'PATCH',
+            body: { description, private: isPrivate },
+          });
+          Object.assign(state.currentRepo, updated);
+        }
+        populateRepoSelect();
+        document.getElementById('repoSelect').value = state.currentRepo.full_name;
+        const vis = document.getElementById('repoVisBadge');
+        vis.textContent = state.currentRepo.private ? 'Private' : 'Public';
+        renderRepoGrid();
+        showToast('Repository settings saved!', 'success');
+      } catch (err) {
+        showToast(`Update failed: ${err.message}`, 'error');
+      }
+    }
+
+    function promptDeleteRepo() {
+      if (!state.currentRepo) return;
+      const full = state.currentRepo.full_name;
+      openModal(
+        'Delete Repository',
+        `<p>Type <code class="font-mono text-rose-300">${state.currentRepo.name}</code> to permanently delete <strong>${full}</strong>:</p>
+         <input id="confirmDeleteRepoInput" type="text" placeholder="${state.currentRepo.name}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-rose-500/40 text-sm font-mono text-white focus:outline-none" />`,
+        [
+          { label: 'Cancel', onClick: closeModal },
+          {
+            label: 'Delete Forever',
+            cls: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white',
+            onClick: async () => {
+              if (document.getElementById('confirmDeleteRepoInput').value.trim() !== state.currentRepo.name) {
+                return showToast('Repository name does not match.', 'error');
+              }
+              closeModal();
+              try {
+                if (state.demo) {
+                  state.repos = state.repos.filter(r => r.full_name !== full);
+                  populateRepoSelect();
+                  renderRepoGrid();
+                  if (state.repos.length) await selectRepo(state.repos[0].full_name);
+                } else {
+                  await ghApi(`/repos/${full}`, { method: 'DELETE' });
+                  await loadRepos();
+                }
+                showToast(`Deleted ${full}`, 'success');
+                switchTab('repos');
+              } catch (err) {
+                showToast(`Delete failed: ${err.message}`, 'error');
+              }
+            },
+          },
+        ]
+      );
+    }
+
+    // =========================================================================
+    // TABS & EVENT WIRING
+    // =========================================================================
+
+    function updateBulkBar() {
+      const n = state.selectedPaths.size;
+      const delBtn = document.getElementById('btnBulkDelete');
+      document.getElementById('bulkCountLabel').textContent = String(n);
+      if (state.selectMode && n > 0) delBtn.classList.remove('hidden');
+      else delBtn.classList.add('hidden');
+    }
+
+    function promptBulkDelete() {
+      const paths = [...state.selectedPaths];
+      if (!paths.length) return;
+      openModal(
+        `Delete ${paths.length} Files`,
+        `<p>Remove <strong>${paths.length}</strong> file(s) from <code class="font-mono">${esc(state.currentBranch)}</code> in one commit?</p>
+         <div class="max-h-32 overflow-y-auto rounded-lg bg-slate-950 p-2 text-[11px] font-mono text-rose-300">${paths.map(x => `- ${esc(x)}`).join('<br>')}</div>`,
+        [
+          { label: 'Cancel', onClick: closeModal },
+          {
+            label: 'Delete All',
+            cls: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white',
+            onClick: async () => {
+              closeModal();
+              try {
+                await commitFilesAtomically([], `Delete ${paths.length} files`, paths);
+                state.selectedPaths.clear();
+                state.selectMode = false;
+                updateBulkBar();
+                resetEditor();
+                showToast(`Deleted ${paths.length} files`, 'success');
+                await loadDirectory(state.currentPath);
+                await loadCommits();
+              } catch (err) {
+                showToast(`Bulk delete failed: ${err.message}`, 'error');
+              }
+            },
+          },
+        ]
+      );
+    }
+
+    function downloadCurrentFile() {
+      if (!state.selectedFile) return;
+      const content = document.getElementById('codeEditor').value;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = state.selectedFile.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${state.selectedFile.name}`, 'success');
+    }
+
+    async function downloadRepoZip() {
+      if (!state.currentRepo) return;
+      if (state.demo) {
+        const zip = new JSZip();
+        const files = DEMO_FILES[state.currentRepo.full_name] || {};
+        Object.entries(files).forEach(([fp, content]) => zip.file(fp, content));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.currentRepo.name}-${state.currentBranch}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded demo repo ZIP!', 'success');
+        return;
+      }
+      showToast('Building branch ZIP...', 'info');
+      try {
+        const treeData = await ghApi(`/repos/${state.currentRepo.full_name}/git/trees/${encodeURIComponent(state.currentBranch)}?recursive=1`);
+        if (treeData.truncated) showToast('Tree truncated by GitHub — ZIP may be incomplete', 'error');
+        const blobs = (treeData.tree || []).filter(t => t.type === 'blob');
+        const zip = new JSZip();
+        let next = 0;
+        const worker = async () => {
+          while (next < blobs.length) {
+            const item = blobs[next++];
+            const b = await ghApi(`/repos/${state.currentRepo.full_name}/git/blobs/${item.sha}`);
+            zip.file(item.path, (b.content || '').replace(/\s/g, ''), { base64: true });
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        const out = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(out);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.currentRepo.name}-${state.currentBranch}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${blobs.length} files as ZIP!`, 'success');
+      } catch (err) {
+        showToast(`Download failed: ${err.message}`, 'error');
+      }
+    }
+
+    async function loadActions() {
+      const wfBox = document.getElementById('workflowList');
+      const runBox = document.getElementById('runList');
+      if (!state.currentRepo) return;
+      wfBox.innerHTML = '<p class="text-xs text-slate-500">Loading...</p>';
+      runBox.innerHTML = '<p class="text-xs text-slate-500">Loading...</p>';
+
+      try {
+        let workflows = [];
+        let runs = [];
+        if (state.demo) {
+          workflows = [{ id: 1, name: 'Deploy Check', path: '.github/workflows/ci.yml', state: 'active' }];
+          runs = [{ id: 101, name: 'Deploy Check', status: 'completed', conclusion: 'success', head_branch: 'main', created_at: new Date().toISOString() }];
+        } else {
+          const wfRes = await ghApi(`/repos/${state.currentRepo.full_name}/actions/workflows`);
+          workflows = wfRes.workflows || [];
+          const runRes = await ghApi(`/repos/${state.currentRepo.full_name}/actions/runs?per_page=12`);
+          runs = runRes.workflow_runs || [];
+        }
+
+        wfBox.innerHTML = '';
+        if (!workflows.length) {
+          wfBox.innerHTML = '<p class="text-xs text-slate-500">No workflows found.</p>';
+        } else {
+          workflows.forEach(w => {
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${esc(w.name)}</p>
+                <p class="text-[10px] font-mono text-slate-500 truncate">${esc(w.path)}</p>
+              </div>
+              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0">Run</button>
+            `;
+            row.querySelector('button').addEventListener('click', async () => {
+              try {
+                if (!state.demo) {
+                  await ghApi(`/repos/${state.currentRepo.full_name}/actions/workflows/${w.id}/dispatches`, {
+                    method: 'POST',
+                    body: { ref: state.currentBranch },
+                  });
+                }
+                showToast(`Triggered "${w.name}" on ${state.currentBranch}`, 'success');
+                setTimeout(loadActions, 1500);
+              } catch (err) {
+                showToast(`Run failed: ${err.message}`, 'error');
+              }
+            });
+            wfBox.appendChild(row);
+          });
+        }
+
+        runBox.innerHTML = '';
+        if (!runs.length) {
+          runBox.innerHTML = '<p class="text-xs text-slate-500">No recent runs.</p>';
+        } else {
+          runs.forEach(r => {
+            const ok = r.conclusion === 'success';
+            const fail = r.conclusion === 'failure';
+            const badgeCls = ok ? 'bg-emerald-500/15 text-emerald-300' : fail ? 'bg-rose-500/15 text-rose-300' : 'bg-amber-500/15 text-amber-300';
+            const statusText = r.conclusion || r.status || 'queued';
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2';
+            card.innerHTML = `
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${esc(r.name)}</p>
+                <p class="text-[11px] text-slate-400 font-mono">${esc(r.head_branch)} • ${new Date(r.created_at).toLocaleString()}</p>
+              </div>
+              <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${statusText}</span>
+            `;
+            runBox.appendChild(card);
+          });
+        }
+      } catch (err) {
+        wfBox.innerHTML = `<p class="text-xs text-slate-500">${esc(err.message)}</p>`;
+        runBox.innerHTML = '';
+      }
+    }
+
+
+    const DEMO_BOT_STATUS = {
+      bot: 'QuestPulse v10',
+      online: true,
+      ping_ms: 42,
+      uptime: '14h 22m',
+      users: 5,
+      linked_slots: 12,
+      quest_slots: '1/3',
+      active_vcs: 2,
+      rtc_mode: 'DAVE E2EE v1 · 1.0s RTCP',
+      backup_seq: 48,
+      last_backup: '18s ago',
+      checks: [
+        { name: 'Discord Gateway v9', ok: true, detail: 'Connected · Auto-Resume ready' },
+        { name: 'Voice/Stream RTC v8', ok: true, detail: 'AES-256-GCM · UDP OK' },
+        { name: 'Encrypted Storage', ok: true, detail: 'SecretBox · 0 duplicates' },
+        { name: 'Token Circuit-Breaker', ok: true, detail: '0 blocked · Cache warm' },
+      ],
+    };
+
+    const BOT_BADGE = {
+      sse: ['LIVE SSE', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'],
+      poll: ['POLLING', 'bg-sky-500/15 text-sky-300 border-sky-500/30'],
+      offline: ['OFFLINE', 'bg-rose-500/15 text-rose-300 border-rose-500/30'],
+      demo: ['DEMO', 'bg-amber-500/15 text-amber-300 border-amber-500/30'],
+    };
+
+    function renderBotStatus(data, mode, errorMsg = '') {
+      const online = !!data?.online && mode !== 'offline';
+      const [label, cls] = BOT_BADGE[mode] || BOT_BADGE.offline;
+      document.getElementById('botLiveName').textContent = data?.bot || 'Bot Monitor';
+      document.getElementById('botPulseDot').className = `w-3 h-3 rounded-full ${online ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`;
+      document.getElementById('botPulseWrap').className = `w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${online ? 'bg-emerald-500/15 border-emerald-500/30' : 'bg-rose-500/15 border-rose-500/30'}`;
+      const badge = document.getElementById('botLiveBadge');
+      badge.className = `text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${cls}`;
+      badge.textContent = label;
+      document.getElementById('botLiveMeta').textContent = errorMsg
+        || (mode === 'demo' ? 'Preview telemetry — link your Railway URL to go live'
+          : `${online ? 'Online' : 'Bot offline'} · ${new Date().toLocaleTimeString()}`);
+
+      document.getElementById('kpiPing').textContent = data?.ping_ms != null ? `${data.ping_ms} ms` : '—';
+      document.getElementById('kpiUptime').textContent = `Uptime: ${data?.uptime || '—'}`;
+      document.getElementById('kpiUsers').textContent = `${data?.users ?? 0} · ${data?.linked_slots ?? 0}`;
+      document.getElementById('kpiQuestSlots').textContent = `Quest Slots: ${data?.quest_slots || '0/3'}`;
+      document.getElementById('kpiStreams').textContent = `${data?.active_vcs ?? 0} VCs`;
+      document.getElementById('kpiRtcMode').textContent = data?.rtc_mode || 'RTC Ready';
+      document.getElementById('kpiBackup').textContent = `#${data?.backup_seq ?? 0}`;
+      document.getElementById('kpiBackupTime').textContent = data?.last_backup ? `Synced ${data.last_backup}` : 'Waiting';
+
+      const healthBox = document.getElementById('botHealthList');
+      healthBox.innerHTML = '';
+      (Array.isArray(data?.checks) ? data.checks : []).forEach(c => {
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0 ${c.ok ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+            <span class="font-semibold text-white truncate">${esc(c.name)}</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 truncate">${esc(c.detail || '')}</span>
+        `;
+        healthBox.appendChild(row);
+      });
+      document.getElementById('botRawJson').textContent = JSON.stringify(data || { error: errorMsg }, null, 2);
+    }
+
+    function stopBotStream() {
+      if (state.botEs) { state.botEs.close(); state.botEs = null; }
+      clearInterval(state.botPollTimer); state.botPollTimer = null;
+      clearTimeout(state.botRetryTimer); state.botRetryTimer = null;
+    }
+
+    function botBase() {
+      const raw = (state.botStatusUrl || '').trim();
+      return /^https:\/\//i.test(raw) ? raw.replace(/\/(status\.json|events)\/?$/i, '').replace(/\/+$/, '') : '';
+    }
+
+    async function pollBotOnce(base) {
+      try {
+        const res = await fetch(`${base}/status.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.botLast = await res.json();
+        renderBotStatus(state.botLast, 'poll');
+      } catch (err) {
+        renderBotStatus(state.botLast || null, 'offline', `Unreachable (${err.message})`);
+      }
+    }
+
+    function startPolling(base) {
+      if (state.botPollTimer) return;
+      pollBotOnce(base);
+      state.botPollTimer = setInterval(() => pollBotOnce(base), 10000);
+    }
+
+    function startBotStream() {
+      stopBotStream();
+      if (!(state.botStatusUrl || '').trim()) { renderBotStatus(DEMO_BOT_STATUS, 'demo'); return; }
+      const base = botBase();
+      if (!base) { renderBotStatus(null, 'offline', 'Use a valid https:// URL'); return; }
+      if (!document.getElementById('chkBotAutoPoll').checked) { pollBotOnce(base); return; }
+      if (!window.EventSource) { startPolling(base); return; }
+      const es = new EventSource(`${base}/events`);
+      state.botEs = es;
+      state.botLastMsg = Date.now();
+      es.onmessage = e => {
+        let d;
+        try { d = JSON.parse(e.data); } catch { return; }
+        state.botLast = d;
+        state.botLastMsg = Date.now();
+        clearInterval(state.botPollTimer); state.botPollTimer = null;
+        renderBotStatus(d, 'sse');
+      };
+      es.onerror = () => {
+        startPolling(base);
+        if (es.readyState === 2 && !state.botRetryTimer) state.botRetryTimer = setTimeout(startBotStream, 15000);
+      };
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white'
+          : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-slate-800';
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Saved token prefill
+      const saved = storageGet('gitstudio_token');
+      if (saved) {
+        document.getElementById('tokenInput').value = saved;
+      }
+
+      document.getElementById('btnToggleTokenVis').addEventListener('click', () => {
+        const inp = document.getElementById('tokenInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('btnDoConnect').addEventListener('click', () => connectWithToken(document.getElementById('tokenInput').value));
+      document.getElementById('tokenInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') connectWithToken(e.target.value);
+      });
+      document.getElementById('btnDemoMode').addEventListener('click', startDemoMode);
+
+      document.getElementById('btnOpenConnect').addEventListener('click', () => {
+        document.getElementById('workspace').classList.add('hidden');
+        document.getElementById('connectCard').classList.remove('hidden');
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('repoSelect').addEventListener('change', e => selectRepo(e.target.value));
+      document.getElementById('branchSelect').addEventListener('change', async e => {
+        state.currentBranch = e.target.value;
+        updateZipTargetLabel();
+        renderBranchList();
+        await loadDirectory('');
+        await loadCommits();
+      });
+      document.getElementById('btnRefreshRepo').addEventListener('click', async () => {
+        await loadDirectory(state.currentPath);
+        await loadCommits();
+        showToast('Refreshed!', 'info');
+      });
+
+      document.getElementById('fileFilterInput').addEventListener('input', renderFileList);
+      document.getElementById('btnNewFile').addEventListener('click', promptNewFile);
+      document.getElementById('directFileUpload').addEventListener('change', e => {
+        handleDirectFileUpload(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('btnSaveFile').addEventListener('click', saveCurrentFile);
+      document.getElementById('btnDownloadFile').addEventListener('click', downloadCurrentFile);
+      document.getElementById('btnDownloadRepoZip').addEventListener('click', downloadRepoZip);
+      document.getElementById('btnRefreshActions').addEventListener('click', loadActions);
+      document.getElementById('btnToggleSelect').addEventListener('click', () => {
+        state.selectMode = !state.selectMode;
+        if (!state.selectMode) state.selectedPaths.clear();
+        updateBulkBar();
+        renderFileList();
+      });
+      document.getElementById('btnBulkDelete').addEventListener('click', promptBulkDelete);
+      document.getElementById('codeEditor').addEventListener('input', e => {
+        if (!state.selectedFile) return;
+        const dirty = e.target.value !== state.originalContent;
+        document.getElementById('unsavedDot').classList.toggle('hidden', !dirty);
+      });
+      document.getElementById('codeEditor').addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (!document.getElementById('btnSaveFile').disabled) saveCurrentFile();
+        }
+      });
+      document.getElementById('btnDeleteFile').addEventListener('click', promptDeleteFile);
+      document.getElementById('btnExtractRepoZip').addEventListener('click', extractRepoZipFile);
+      document.getElementById('btnCopyCode').addEventListener('click', () => {
+        const text = document.getElementById('codeEditor').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied!', 'success')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      document.getElementById('zipFileInput').addEventListener('change', e => {
+        handleZipFilePicked(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('chkStripRoot').addEventListener('change', renderZipPreview);
+      document.getElementById('btnPushZip').addEventListener('click', pushPickedZip);
+
+      document.getElementById('btnCreateBranch').addEventListener('click', createBranch);
+      document.getElementById('repoSearchInput').addEventListener('input', renderRepoGrid);
+      document.getElementById('btnOpenNewRepo').addEventListener('click', promptNewRepo);
+      document.getElementById('btnSaveRepoSettings').addEventListener('click', saveRepoSettings);
+      document.getElementById('btnDeleteRepo').addEventListener('click', promptDeleteRepo);
+
+      const savedBotUrl = storageGet('gitstudio_bot_url');
+      if (savedBotUrl) {
+        state.botStatusUrl = savedBotUrl;
+        document.getElementById('botStatusUrlInput').value = savedBotUrl;
+      }
+      startBotStream();
+      setInterval(() => {
+        if (state.botEs && Date.now() - state.botLastMsg > 20000) startBotStream();
+      }, 5000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) startBotStream(); });
+      window.addEventListener('online', startBotStream);
+      window.addEventListener('beforeunload', e => {
+        const ed = document.getElementById('codeEditor');
+        if (state.selectedFile && !ed.disabled && ed.value !== state.originalContent) { e.preventDefault(); e.returnValue = ''; }
+      });
+
+      document.getElementById('btnConnectBotUrl').addEventListener('click', () => {
+        const u = document.getElementById('botStatusUrlInput').value.trim();
+        state.botStatusUrl = u;
+        storageSet('gitstudio_bot_url', u);
+        startBotStream();
+        showToast(u ? 'Bot linked — connecting live stream' : 'Switched to demo telemetry', 'success');
+      });
+      document.getElementById('btnRefreshBotStatus').addEventListener('click', () => {
+        startBotStream();
+        showToast('Reconnecting…', 'info');
+      });
+      document.getElementById('chkBotAutoPoll').addEventListener('change', startBotStream);
+
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', e => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied!', 'success'); } catch { showToast('Copy failed', 'error'); }
+      ta.remove();
+    }
+  </script>
+</body>
+</html>
