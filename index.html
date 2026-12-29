@@ -117,6 +117,10 @@
                 <input id="fileFilterInput" type="text" placeholder="Filter files..."
                   class="w-full min-h-[44px] bg-ink border border-line rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent" />
               </div>
+              <button id="refreshFilesBtn" type="button" aria-label="Refresh files"
+                class="min-h-[44px] min-w-[44px] rounded-xl bg-elevated hover:bg-zinc-800 border border-line flex items-center justify-center text-zinc-300 hover:text-zinc-100 shrink-0 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
               <button id="explorerActionsBtn" type="button"
                 class="min-h-[44px] px-3.5 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
                 <i data-lucide="plus" class="w-4 h-4"></i>
@@ -149,6 +153,9 @@
                 </button>
               </div>
             </div>
+
+            <!-- Auto-Detected Repo ZIP Banner -->
+            <div id="repoZipBanner" class="hidden px-3 py-2.5 border-b border-line bg-ink"></div>
 
             <!-- File List -->
             <div id="fileList" class="divide-y divide-line max-h-[60dvh] lg:max-h-[68dvh] overflow-y-auto"></div>
@@ -201,8 +208,9 @@
               <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
                 placeholder="Select a file from Explorer or create a new one..."
                 class="code-font editor-wrap flex-1 bg-transparent text-zinc-100 p-3 resize-none focus:outline-none"></textarea>
-              <div id="binaryNoticePane" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                <div class="w-12 h-12 rounded-xl bg-elevated border border-line flex items-center justify-center text-zinc-300">
+              <div id="binaryNoticePane" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3 overflow-y-auto">
+                <img id="binaryImagePreview" alt="File preview" class="hidden max-h-[260px] max-w-full rounded-xl border border-line object-contain bg-panel p-2" />
+                <div id="binaryIconBox" class="w-12 h-12 rounded-xl bg-elevated border border-line flex items-center justify-center text-zinc-300">
                   <i data-lucide="file-archive" class="w-6 h-6"></i>
                 </div>
                 <div class="space-y-1 max-w-sm">
