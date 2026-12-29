@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0d10" />
+  <title>KyroBot Studio — GitHub Control &amp; APK Builder</title>
+</head>
+<body class="bg-ink text-zinc-100 antialiased selection:bg-accent/25 selection:text-zinc-50">
+
+  <!-- ===================== AUTH SCREEN ===================== -->
+  <section id="authScreen" class="min-h-[100dvh] flex flex-col items-center justify-center px-5 py-10">
+    <div class="w-full max-w-[420px] space-y-6">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-accent text-ink flex items-center justify-center shrink-0">
+          <i data-lucide="terminal" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-zinc-50">KyroBot Studio</h1>
+          <p class="text-xs text-zinc-400 mt-0.5">Atomic Git Control &amp; Android APK Cloud Builder</p>
+        </div>
+      </div>
+
+      <div class="surface p-5 space-y-4">
+        <div class="space-y-2">
+          <label for="tokenInput" class="block text-sm font-medium text-zinc-200">GitHub Personal Access Token</label>
+          <div class="relative">
+            <input id="tokenInput" type="password" autocomplete="off" spellcheck="false"
+              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+              class="w-full min-h-[44px] bg-ink border border-line rounded-xl px-3.5 pr-12 text-sm font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent" />
+            <button id="toggleTokenBtn" type="button" aria-label="Toggle token visibility"
+              class="absolute right-0 top-0 min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Stored only in browser <code class="font-mono text-zinc-200">localStorage</code>. Recommended scopes:
+            <code class="font-mono text-zinc-200">repo</code>, <code class="font-mono text-zinc-200">workflow</code>, <code class="font-mono text-zinc-200">delete_repo</code>.
+          </p>
+        </div>
+
+        <button id="connectBtn" type="button"
+          class="w-full min-h-[46px] rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <span>Sign in with GitHub</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-1 h-px bg-line"></div>
+          <span class="px-3 text-xs font-mono uppercase tracking-wider text-zinc-500">or</span>
+          <div class="flex-1 h-px bg-line"></div>
+        </div>
+
+        <button id="demoBtn" type="button"
+          class="w-full min-h-[46px] rounded-xl bg-elevated hover:bg-zinc-800 border border-line text-zinc-100 text-sm font-medium flex items-center justify-center gap-2 transition">
+          <i data-lucide="smartphone" class="w-4 h-4 text-accent"></i>
+          <span>Open Demo Workspace</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono text-zinc-400">
+        <div class="py-2 px-2 rounded-lg bg-panel border border-line">Atomic Git</div>
+        <div class="py-2 px-2 rounded-lg bg-panel border border-line">SHA-1 Diff</div>
+        <div class="py-2 px-2 rounded-lg bg-panel border border-line">APK Build</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MAIN APP SHELL ===================== -->
+  <div id="appShell" class="hidden min-h-[100dvh] flex flex-col">
+
+    <!-- SOLID TOP HEADER -->
+    <header class="sticky top-0 z-30 min-h-[60px] bg-ink border-b border-line px-3 md:px-6 py-2 flex items-center justify-between gap-2">
+      <!-- Left: Brand + Repo/Branch Switcher -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-accent text-ink flex items-center justify-center shrink-0">
+          <i data-lucide="terminal" class="w-5 h-5"></i>
+        </div>
+        <button id="contextSwitchBtn" type="button"
+          class="min-w-0 min-h-[44px] flex items-center gap-1.5 px-3 rounded-xl bg-panel hover:bg-elevated border border-line text-left transition max-w-[220px] sm:max-w-[320px]">
+          <span id="headerRepoLabel" class="text-sm font-medium text-zinc-100 truncate">No repository</span>
+          <span class="text-zinc-500 text-sm">/</span>
+          <span id="headerBranchLabel" class="text-xs font-mono text-zinc-300 truncate">main</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 shrink-0 ml-0.5"></i>
+        </button>
+      </div>
+
+      <!-- Center: Desktop 4-Tab Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-panel border border-line rounded-xl p-1" aria-label="Primary navigation">
+        <button type="button" data-tab="files" class="desk-nav min-h-[40px] px-4 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 transition">Files</button>
+        <button type="button" data-tab="deploy" class="desk-nav min-h-[40px] px-4 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 transition">Deploy</button>
+        <button type="button" data-tab="build" class="desk-nav min-h-[40px] px-4 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 transition">Build</button>
+        <button type="button" data-tab="repos" class="desk-nav min-h-[40px] px-4 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 transition">Repos</button>
+      </nav>
+
+      <!-- Right: Workspace Menu -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="headerMenuBtn" type="button" aria-label="Workspace menu"
+          class="min-h-[44px] min-w-[44px] rounded-xl bg-panel hover:bg-elevated border border-line flex items-center justify-center text-zinc-300 hover:text-zinc-100 transition">
+          <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 w-full max-w-[1200px] mx-auto px-3 md:px-6 pt-4 pb-nav md:pb-8">
+
+      <!-- ==================== TAB 1: FILES & EDITOR ==================== -->
+      <section id="tab-files" class="tab-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+          <!-- EXPLORER PANE -->
+          <div id="explorerPane" class="lg:col-span-4 surface overflow-hidden flex flex-col">
+            <div class="p-3 border-b border-line flex items-center gap-2">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="fileFilterInput" type="text" placeholder="Filter files..."
+                  class="w-full min-h-[44px] bg-ink border border-line rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent" />
+              </div>
+              <button id="refreshFilesBtn" type="button" aria-label="Refresh files"
+                class="min-h-[44px] min-w-[44px] rounded-xl bg-elevated hover:bg-zinc-800 border border-line flex items-center justify-center text-zinc-300 hover:text-zinc-100 shrink-0 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+              <button id="explorerActionsBtn" type="button"
+                class="min-h-[44px] px-3.5 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add</span>
+              </button>
+            </div>
+
+            <!-- Folder Upload / Export Progress Strip -->
+            <div id="filesOpProgressWrap" class="hidden px-3 py-2.5 border-b border-line bg-ink space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono">
+                <span id="filesOpProgressLabel" class="text-zinc-200 truncate">Working...</span>
+                <span id="filesOpProgressPct" class="text-accent tabular shrink-0">0%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-elevated overflow-hidden">
+                <div id="filesOpProgressBar" class="h-full bg-accent transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Breadcrumb & Bulk Selection -->
+            <div class="px-3 py-2 border-b border-line bg-ink flex items-center justify-between gap-2 text-xs">
+              <div id="breadcrumbBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar text-zinc-300 font-mono min-h-[36px]"></div>
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer select-none min-h-[44px] px-1">
+                  <input id="selectAllFilesChk" type="checkbox" class="w-4 h-4 rounded border-line bg-ink accent-emerald-500" />
+                  <span id="fileCountLabel" class="font-mono tabular text-xs">0</span>
+                </label>
+                <button id="deleteSelectedBtn" type="button"
+                  class="hidden min-h-[44px] px-3 rounded-lg bg-red-950 border border-red-700 text-red-200 hover:bg-red-900 text-xs font-medium transition">
+                  Delete (<span id="selectedCountSpan">0</span>)
+                </button>
+              </div>
+            </div>
+
+            <!-- Auto-Detected Repo ZIP Banner -->
+            <div id="repoZipBanner" class="hidden px-3 py-2.5 border-b border-line bg-ink"></div>
+
+            <!-- File List -->
+            <div id="fileList" class="divide-y divide-line max-h-[60dvh] lg:max-h-[68dvh] overflow-y-auto"></div>
+
+            <!-- Hidden file inputs -->
+            <input id="inlineZipInput" type="file" accept=".zip,application/zip" class="hidden" />
+            <input id="uploadFilesInput" type="file" multiple class="hidden" />
+            <input id="uploadFolderInput" type="file" webkitdirectory directory multiple class="hidden" />
+          </div>
+
+          <!-- EDITOR PANE -->
+          <div id="editorPane" class="hidden lg:flex lg:col-span-8 surface overflow-hidden flex-col">
+            <div class="px-3 py-2 border-b border-line flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <button id="backToFilesBtn" type="button" aria-label="Back to files"
+                  class="lg:hidden min-h-[44px] min-w-[44px] rounded-xl bg-elevated border border-line flex items-center justify-center text-zinc-200 shrink-0">
+                  <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0 flex items-center gap-2">
+                  <span id="editorFilePath" class="text-xs font-mono text-zinc-200 truncate">No file selected</span>
+                  <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded bg-elevated border border-line text-xs font-mono text-accent shrink-0">Unsaved</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="commitFileBtn" type="button" disabled
+                  class="min-h-[44px] px-4 rounded-xl bg-accent hover:bg-emerald-400 disabled:opacity-40 text-ink text-sm font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Commit</span>
+                </button>
+                <button id="editorMenuBtn" type="button" aria-label="File options"
+                  class="min-h-[44px] min-w-[44px] rounded-xl bg-elevated hover:bg-zinc-800 border border-line flex items-center justify-center text-zinc-200 transition">
+                  <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Find & Replace Bar -->
+            <div id="findReplaceBar" class="hidden px-3 py-2.5 border-b border-line bg-ink flex flex-wrap items-center gap-2">
+              <input id="findInput" type="text" placeholder="Find..." class="flex-1 min-w-[120px] min-h-[44px] bg-panel border border-line rounded-xl px-3 text-sm font-mono text-zinc-100 focus:outline-none focus:border-accent" />
+              <input id="replaceInput" type="text" placeholder="Replace..." class="flex-1 min-w-[120px] min-h-[44px] bg-panel border border-line rounded-xl px-3 text-sm font-mono text-zinc-100 focus:outline-none focus:border-accent" />
+              <button id="replaceAllBtn" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-elevated border border-line text-xs font-medium text-zinc-100 hover:bg-zinc-800">Replace All</button>
+              <button id="closeFindBtn" type="button" aria-label="Close find bar" class="min-h-[44px] min-w-[44px] rounded-xl text-zinc-400 hover:text-zinc-100 flex items-center justify-center">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Editor Workspace -->
+            <div id="editorWorkspace" class="relative flex h-[60dvh] lg:h-[68dvh] bg-ink">
+              <pre id="lineGutter" aria-hidden="true" class="code-font select-none text-right text-zinc-500 bg-panel border-r border-line px-3 py-3 m-0 overflow-hidden min-w-[48px] tabular">1</pre>
+              <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                placeholder="Select a file from Explorer or create a new one..."
+                class="code-font editor-wrap flex-1 bg-transparent text-zinc-100 p-3 resize-none focus:outline-none"></textarea>
+              <div id="binaryNoticePane" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3 overflow-y-auto">
+                <img id="binaryImagePreview" alt="File preview" class="hidden max-h-[260px] max-w-full rounded-xl border border-line object-contain bg-panel p-2" />
+                <div id="binaryIconBox" class="w-12 h-12 rounded-xl bg-elevated border border-line flex items-center justify-center text-zinc-300">
+                  <i data-lucide="file-archive" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1 max-w-sm">
+                  <div id="binaryFileTitle" class="text-sm font-semibold text-zinc-100">Binary file</div>
+                  <p id="binaryFileMeta" class="text-xs text-zinc-400">Binary files are read-only so they are never corrupted by text editing.</p>
+                </div>
+                <button id="binaryDownloadBtn" type="button"
+                  class="min-h-[44px] px-4 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold flex items-center gap-2 transition">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>Download File</span>
+                </button>
+              </div>
+              <div id="mdPreviewPane" class="hidden flex-1 overflow-y-auto p-5 text-sm text-zinc-200 leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ATOMIC ZIP DEPLOY ==================== -->
+      <section id="tab-deploy" class="tab-panel hidden max-w-[680px] mx-auto space-y-4">
+        <div class="surface p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-zinc-100">Atomic ZIP Deploy</h2>
+              <p class="text-xs text-zinc-400 mt-1">Streams files from a ZIP archive and pushes only changed files or file modes in one Git commit.</p>
+            </div>
+            <span id="deployTargetBadge" class="px-3 py-1.5 rounded-lg bg-ink border border-line text-xs font-mono text-zinc-200 shrink-0">main</span>
+          </div>
+
+          <label id="zipDropZone" for="zipDeployInput"
+            class="block border-2 border-dashed border-line hover:border-accent rounded-xl p-8 text-center cursor-pointer bg-ink transition">
+            <div class="w-12 h-12 rounded-xl bg-elevated border border-line mx-auto flex items-center justify-center text-accent mb-3">
+              <i data-lucide="package-plus" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm font-semibold text-zinc-100">Select or drop a <code class="font-mono text-accent">.zip</code> archive</div>
+            <div class="text-xs text-zinc-400 mt-1.5">Skips unchanged files via SHA-1 · Fixes <code class="font-mono text-zinc-200">gradlew</code> permissions</div>
+            <input id="zipDeployInput" type="file" accept=".zip,application/zip" class="hidden" />
+          </label>
+
+          <div class="space-y-3">
+            <div>
+              <label for="zipCommitMsg" class="block text-xs font-medium text-zinc-300 mb-1.5">Commit message</label>
+              <input id="zipCommitMsg" type="text" value="Deploy archive via KyroBot Studio"
+                class="w-full min-h-[44px] bg-ink border border-line rounded-xl px-3.5 text-sm font-mono text-zinc-100 focus:outline-none focus:border-accent" />
+            </div>
+
+            <div class="divide-y divide-line border border-line rounded-xl overflow-hidden bg-ink">
+              <label class="flex items-center justify-between px-4 min-h-[48px] cursor-pointer">
+                <span class="text-sm text-zinc-200">Strip single root folder</span>
+                <input id="stripRootChk" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded" />
+              </label>
+              <label class="flex items-center justify-between px-4 min-h-[48px] cursor-pointer">
+                <span class="text-sm text-red-300">Wipe &amp; replace all existing branch files</span>
+                <input id="wipeReplaceChk" type="checkbox" class="w-5 h-5 accent-red-500 rounded" />
+              </label>
+            </div>
+          </div>
+
+          <div id="zipProgressWrap" class="hidden space-y-2 p-3.5 rounded-xl bg-ink border border-line">
+            <div class="flex items-center justify-between text-xs font-mono gap-2">
+              <span id="zipProgressLabel" class="text-zinc-200 truncate">Preparing...</span>
+              <span id="zipProgressPct" class="text-accent font-semibold tabular shrink-0">0%</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-elevated overflow-hidden">
+              <div id="zipProgressBar" class="h-full bg-accent transition-all duration-150 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="postDeployBuildCta" class="hidden p-4 rounded-xl bg-ink border border-accent flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-zinc-100">Deploy complete</div>
+              <div id="postDeploySummary" class="text-xs text-zinc-400 mt-0.5">Open the Build tab to compile and download your APK.</div>
+            </div>
+            <button id="goToBuildTabBtn" type="button"
+              class="min-h-[44px] px-4 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold shrink-0 flex items-center gap-2 transition">
+              <i data-lucide="hammer" class="w-4 h-4"></i>
+              <span>Open Build Tab</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="surface px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-red-300">Wipe Branch Files</div>
+            <div class="text-xs text-zinc-400 mt-0.5">Replace branch contents with a single <code class="font-mono text-zinc-200">.gitkeep</code> commit.</div>
+          </div>
+          <button id="wipeBranchDeployBtn" type="button"
+            class="min-h-[44px] px-4 rounded-xl bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 text-sm font-medium shrink-0 transition">
+            Wipe Branch
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: APK BUILD, BRANCHES & COMMITS ==================== -->
+      <section id="tab-build" class="tab-panel hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+          <!-- Left: End-to-End Android APK Builder -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="surface overflow-hidden">
+              <div class="px-4 py-3.5 border-b border-line flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="smartphone" class="w-5 h-5 text-accent"></i>
+                  <h2 class="text-sm font-semibold text-zinc-100">Android APK Build</h2>
+                </div>
+                <button id="refreshBuildBtn" type="button"
+                  class="min-h-[44px] px-3 rounded-xl bg-elevated hover:bg-zinc-800 border border-line text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <div id="apkBuildPanel" class="p-4 space-y-3 text-sm text-zinc-300">
+                <div class="text-xs text-zinc-400">Select a repository to inspect its Android Gradle setup.</div>
+              </div>
+            </div>
+
+            <!-- Tracked Workflow Runs for Selected Branch -->
+            <div class="surface overflow-hidden">
+              <div class="px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-zinc-100">APK Build History</span>
+                <span id="buildBranchBadge" class="text-xs font-mono text-zinc-400">main</span>
+              </div>
+              <div id="buildRunsList" class="divide-y divide-line"></div>
+            </div>
+          </div>
+
+          <!-- Right: Branches & Commits -->
+          <div class="lg:col-span-5 surface overflow-hidden">
+            <div class="px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-zinc-100">Branches &amp; Commits</span>
+              <button id="newBranchBtn" type="button"
+                class="min-h-[44px] px-3.5 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="git-branch-plus" class="w-4 h-4"></i>
+                <span>New Branch</span>
+              </button>
+            </div>
+            <div id="branchesPills" class="px-4 py-3 flex flex-wrap gap-2 border-b border-line bg-ink"></div>
+            <div id="commitsList" class="divide-y divide-line max-h-[52dvh] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: REPOSITORIES ==================== -->
+      <section id="tab-repos" class="tab-panel hidden max-w-[820px] mx-auto space-y-4">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="repoSearchInput" type="text" placeholder="Search repositories..."
+              class="w-full min-h-[44px] bg-panel border border-line rounded-xl pl-9 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent" />
+          </div>
+          <button id="newRepoBtn" type="button"
+            class="min-h-[44px] px-4 rounded-xl bg-accent hover:bg-emerald-400 text-ink text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Repo</span>
+          </button>
+        </div>
+
+        <div id="reposList" class="surface divide-y divide-line overflow-hidden"></div>
+      </section>
+    </main>
+
+    <!-- MOBILE 4-TAB BOTTOM NAVIGATION BAR -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-ink border-t border-line bottom-bar" aria-label="Mobile navigation">
+      <div class="grid grid-cols-4">
+        <button type="button" data-tab="files" class="nav-btn active flex flex-col items-center justify-center gap-1 text-xs font-medium py-1.5">
+          <i data-lucide="folder-code" class="w-5 h-5"></i>
+          <span>Files</span>
+        </button>
+        <button type="button" data-tab="deploy" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium py-1.5">
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span>Deploy</span>
+        </button>
+        <button type="button" data-tab="build" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium py-1.5">
+          <i data-lucide="hammer" class="w-5 h-5"></i>
+          <span>Build</span>
+        </button>
+        <button type="button" data-tab="repos" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium py-1.5">
+          <i data-lucide="database" class="w-5 h-5"></i>
+          <span>Repos</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================== MODAL / BOTTOM SHEET ===================== -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalCard" class="w-full sm:max-w-[460px] bg-panel border-t sm:border border-line rounded-t-2xl sm:rounded-2xl overflow-hidden max-h-[85dvh] flex flex-col">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+        <h3 id="modalTitle" class="text-sm font-semibold text-zinc-100">Modal</h3>
+        <button id="modalCloseBtn" type="button" aria-label="Close modal" class="min-h-[44px] min-w-[44px] rounded-xl hover:bg-elevated flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto space-y-3 text-sm text-zinc-200"></div>
+      <div id="modalFooter" class="hidden px-4 py-3 border-t border-line bg-ink flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST STACK ===================== -->
+  <div id="toastStack" class="fixed top-16 right-3 z-50 flex flex-col gap-2 pointer-events-none max-w-[340px] w-[calc(100vw-24px)]"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
